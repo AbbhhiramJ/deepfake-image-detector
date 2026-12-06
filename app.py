@@ -4,6 +4,7 @@ import streamlit as st
 import torch
 from PIL import Image, UnidentifiedImageError
 from transformers import AutoImageProcessor, AutoModelForImageClassification
+from labels import interpret_label
 
 MODEL_ID = os.getenv("AI_IMAGE_MODEL", "umm-maybe/AI-image-detector")
 MAX_FILE_MB = 10
@@ -17,15 +18,6 @@ def load_model():
     model = AutoModelForImageClassification.from_pretrained(MODEL_ID)
     model.eval()
     return processor, model
-
-
-def interpret_label(label: str) -> str:
-    value = label.lower().replace("_", " ").replace("-", " ")
-    if any(word in value for word in ("artificial", "generated", "synthetic", "fake", "ai")):
-        return "Likely AI-generated"
-    if any(word in value for word in ("human", "real", "natural", "authentic")):
-        return "Likely real / camera-captured"
-    return f"Model class: {label}"
 
 
 st.title("AI-Generated Image Detector")
