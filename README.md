@@ -31,3 +31,7 @@ Run lightweight regression tests without downloading model weights:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Release gate: baseline evaluation, 2026-12-06
+
+The legacy model achieved 76/140 correct (54.29% accuracy), 5/58 AI images detected (8.62% recall), 31.25% precision and 13.51% F1 on the public `ash12321/ai-detector-benchmark-test-data` test split. [Evidence](https://github.com/AbbhhiramJ/deepfake-image-detector/actions/runs/47620888378). This is not a validated detector for decisions about authenticity; keep the application in research-only status. The comparative benchmark screens replacement candidates; choosing a model using this split requires a separate independent evaluation before release. The dataset's training overlap is not independently established.
