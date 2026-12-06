@@ -2,7 +2,7 @@ import os
 
 import streamlit as st
 import torch
-from PIL import Image, UnidentifiedImageError
+from image_input import decode_image
 from transformers import AutoImageProcessor, AutoModelForImageClassification
 from labels import interpret_label
 
@@ -33,9 +33,9 @@ if uploaded:
         st.error(f"Please upload an image smaller than {MAX_FILE_MB} MB.")
         st.stop()
     try:
-        image = Image.open(uploaded).convert("RGB")
-    except (UnidentifiedImageError, OSError):
-        st.error("This file could not be read as an image.")
+        image = decode_image(uploaded)
+    except ValueError:
+        st.error("Invalid, animated, or excessively large image.")
         st.stop()
 
     st.image(image, caption=f"Uploaded image · {image.width} × {image.height}", use_container_width=True)
@@ -66,7 +66,7 @@ if uploaded:
             )
         except Exception as exc:
             st.error("The model could not be loaded or inference failed.")
-            st.code(f"{type(exc).__name__}: {exc}")
+            # Avoid exposing internal paths or provider errors to visitors.
             st.caption("Check internet access for the first model download and try again.")
 else:
     st.markdown("**Demo flow:** upload image → Analyze image → inspect predicted class and class scores.")
