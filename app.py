@@ -6,7 +6,10 @@ from image_input import decode_image
 from transformers import AutoImageProcessor, AutoModelForImageClassification
 from labels import interpret_label
 
-MODEL_ID = os.getenv("AI_IMAGE_MODEL", "umm-maybe/AI-image-detector")
+DEFAULT_MODEL_ID = "umm-maybe/AI-image-detector"
+DEFAULT_MODEL_REVISION = "c7e223baf11bc40528af364ba7bdea030ef42f9e"
+MODEL_ID = os.getenv("AI_IMAGE_MODEL", DEFAULT_MODEL_ID)
+MODEL_REVISION = os.getenv("AI_IMAGE_MODEL_REVISION") or (DEFAULT_MODEL_REVISION if MODEL_ID == DEFAULT_MODEL_ID else None)
 MAX_FILE_MB = 10
 
 st.set_page_config(page_title="AI Image Detector", page_icon="🔎", layout="centered")
@@ -14,14 +17,20 @@ st.set_page_config(page_title="AI Image Detector", page_icon="🔎", layout="cen
 
 @st.cache_resource(show_spinner="Downloading/loading the image classifier (first run may take a few minutes)…")
 def load_model():
-    processor = AutoImageProcessor.from_pretrained(MODEL_ID)
-    model = AutoModelForImageClassification.from_pretrained(MODEL_ID)
+    if not MODEL_REVISION or len(MODEL_REVISION) != 40 or any(c not in '0123456789abcdef' for c in MODEL_REVISION.lower()):
+        raise ValueError('A pinned model commit revision is required')
+    processor = AutoImageProcessor.from_pretrained(MODEL_ID, revision=MODEL_REVISION, trust_remote_code=False)
+    model = AutoModelForImageClassification.from_pretrained(MODEL_ID, revision=MODEL_REVISION, trust_remote_code=False)
     model.eval()
     return processor, model
 
 
 st.title("AI-Generated Image Detector")
 st.caption("Research prototype · image classification · hosted web demo")
+if MODEL_ID == DEFAULT_MODEL_ID and MODEL_REVISION == DEFAULT_MODEL_REVISION:
+    st.error("Research only: the legacy model detected just 5 of 58 AI-generated images in a 140-image benchmark. Do not rely on it to authenticate images.")
+else:
+    st.warning("This configured model has not been independently approved for authenticity decisions.")
 st.info(
     "Upload an image to get a model prediction. This is a screening aid, not proof of origin: "
     "edited photos, unseen generators, compression, and model bias can cause mistakes."
